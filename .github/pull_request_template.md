@@ -8,11 +8,10 @@
 
 ## How it was tested
 
-<!-- The xacro check, the simulation test from the diffbot repository (rostest diffbot_gazebo sim_drive_remo.test), and how measured values were measured. -->
+<!-- Name the tested commit. For model changes, report the xacro check and the motions from odometry and Gazebo's true pose (rostest diffbot_gazebo sim_drive_remo.test). For each new or changed xacro argument or choice, give the affected link, joint or value in the expanded URDF. For measured values, say how you measured them. -->
 
 ## Related
 
-<!-- A matching pull request in the diffbot repository (for example for the controller's geometry.yaml) or in the docs repository, or "None". -->
+<!-- A matching pull request in the diffbot repository (for example for the controller's geometry.yaml). The documentation pull request (ros-mobile-robots/ros-mobile-robots.github.io#N) for a new feature of the model, a change to something the site describes, a CI change or a change to the development setup, or what the pages need if you can't open one. "None" if neither applies. -->
 
-<!-- Remove the next line if there's no issue. -->
-Closes #
+<!-- End with "Closes #N" if this pull request resolves the issue or "Part of #N" if the issue stays open. Omit the line if there's no issue. -->
