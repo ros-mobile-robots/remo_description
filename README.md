@@ -1,6 +1,6 @@
 # remo_description
 
-ROS URDF description package of REMO robot (Research Education Mobile/Modular robot) a highly modifiable and extendable mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). The meshes of Remo's purchased parts, such as the laser scanner and the Raspberry Pi, come from the public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models). The STL files to 3D print Remo are a separate download. [Mesh Files](#mesh-files) describes both.
+ROS URDF description package of REMO robot (Research Education Mobile/Modular robot) a highly modifiable and extendable mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). Across all computer and camera options, Remo uses seven mesh files from the public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models). The STL files to 3D print Remo are a separate download. [Mesh Files](#mesh-files) describes both.
 
 ![https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/remo-rviz-spin.gif](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/remo-rviz-spin.gif)
 
@@ -10,14 +10,23 @@ Remo's model takes the meshes of its parts from two places:
 
 | Parts | Where their meshes are | What a workspace needs |
 |:------|:-----------------------|:-----------------------|
-| Seven purchased parts: the Raspberry Pi 4 B, the Jetson Nano, the breadboard, the Teensy 4.0, the RPLIDAR A2 or A1, the Raspberry Pi camera and the drive wheels | The public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) | [The package next to `remo_description`](#purchased-parts-robot_component_models) |
+| The Raspberry Pi 4 B or Jetson Nano, the breadboard, the Teensy 4.0, the RPLIDAR A2 or A1, both drive wheels and, if selected, the Raspberry Pi camera | The public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) | [The package next to `remo_description`](#purchased-parts-robot_component_models) |
 | The 3D printed parts, such as the chassis, the decks, the lidar platform and the camera mounts, and the other purchased parts, such as the motors, the battery pack and the OAK cameras | A separate download. [`meshes/`](meshes) has an empty placeholder for each file | [The downloaded files in `meshes/`](#stl-mesh-files) |
 
 ### Purchased parts: robot_component_models
 
-[robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) has display models of off-the-shelf robot components, made from public datasheets, drawings and photos. Remo uses its COLLADA files (`.dae`), which are in metres and have their own colours. With this package in the workspace and without the STL mesh files, RViz and Gazebo show the seven parts at their places on the robot, and the ball of the rear caster, which the model draws as a sphere without a mesh. The picture shows them with the Raspberry Pi 4 B and with the Jetson Nano:
+[robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) has display models of off-the-shelf robot components, made from public datasheets, drawings and photos. Remo uses its COLLADA files (`.dae`), which are in metres and have their own colours. Each configuration uses one computer and the same file for both drive wheels.
 
-![Remo's seven purchased parts and the caster's ball at their places, without the 3D printed parts](docs/images/public_checkout.png)
+With only the public files, RViz and Gazebo show the following parts on either deck.
+
+| Camera | Distinct COLLADA files | Parts drawn from those files |
+|:-------|:-----------------------|:-----------------------------|
+| Raspberry Pi camera (default) | 6 | 7, including the camera |
+| OAK-1 or OAK-D | 5 | 6, without a camera since both OAK files are empty placeholders |
+
+The rear caster's ball is visible in every configuration. The model draws it as a sphere without a mesh. Both views below use the Raspberry Pi camera.
+
+![Remo with the Raspberry Pi 4 B on the left and the Jetson Nano on the right. Both views show the breadboard, Teensy, scanner, camera, two drive wheels and caster ball.](docs/images/public_checkout.png)
 
 `remo_description` depends on the package, so add the package before you run `rosdep install` and build the workspace.
 
@@ -43,7 +52,7 @@ rospack find robot_component_models
 find "$(rospack find robot_component_models)/meshes" -name '*.dae' -size +0 | sort
 ```
 
-Remo's model needs these seven files in that list:
+For release 1.0.0, `find` lists 11 COLLADA files. The seven files below cover all of Remo's configurations.
 
 - `breadboard_400_point/breadboard_400_point.dae`
 - `jetson_nano_dev_kit_b01/jetson_nano_dev_kit_b01.dae`
@@ -60,7 +69,7 @@ With the RPLIDAR A1 ([`lidar_type`](#lidar-types) `'a1'`), the model needs `rpli
 | Message | Who reports it | What to do |
 |:--------|:---------------|:-----------|
 | `Cannot locate rosdep definition for [robot_component_models]` | `rosdep install` | Clone the package into the workspace's `src` folder, as above |
-| `Could not load resource [package://robot_component_models/...]` | RViz, which shows the robot without the seven parts | Build the workspace with the package and source `devel/setup.bash` again |
+| `Could not load resource [package://robot_component_models/...]` | RViz omits seven parts with the Raspberry Pi camera or six with either OAK camera. The caster ball remains visible | Build the workspace with the package and source `devel/setup.bash` again |
 | `Package[robot_component_models] does not have a path`, then `Spawn service failed` | The node `spawn_model` of `gazebo_ros`. Gazebo doesn't load the robot | Build the workspace with the package and source `devel/setup.bash` again |
 | `Cannot locate rosdep definition for [libraspberrypi0]` | `rosdep install`, in a workspace with the camera driver `raspicam_node` | Leave `raspicam_node` out of a workspace on a PC, see below |
 
@@ -68,7 +77,7 @@ With the RPLIDAR A1 ([`lidar_type`](#lidar-types) `'a1'`), the model needs `rpli
 
 ### STL Mesh Files
 
-The STL files in [`meshes/`](meshes) are empty placeholders. They stand for Remo's 3D printed parts, such as the chassis, the decks, the lidar platform and the camera mounts, and for the parts that robot_component_models doesn't have, such as the motors, the battery pack and the OAK cameras. With the placeholders, these parts don't show in RViz and Gazebo, and there is nothing to print. The downloaded mesh files take the placeholders' places.
+The STL files in [`meshes/`](meshes) are empty placeholders. Remo's model uses them for 3D printed parts such as the chassis, the decks, the lidar platform and the camera mounts, and for purchased parts such as the motors, the battery pack and the OAK cameras. With the placeholders, these parts don't show in RViz and Gazebo, and there is nothing to print. The downloaded mesh files take the placeholders' places.
 
 This repository does not include the STL mesh files due to size and licensing.
 
@@ -97,9 +106,17 @@ The [`remo.urdf.xacro`](urdf/remo.urdf.xacro) accepts a `camera_type`
 |:-----------------------:|:-----:|:-----:|
 | [<img src="https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/camera_types/raspi-cam.png" width="700">](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/camera_types/raspi-cam.png) | [<img src="https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/camera_types/oak-1.png" width="700">](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/camera_types/oak-1.png) | [<img src="https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/camera_types/oak-d.png" width="700">](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/camera_types/oak-d.png) |
 
+With `'raspi-cam'`, the Raspberry Pi Camera Module v2 is screwed onto its printed holder. The board rests on the bosses around the holder's four screw bores, and the holder's plate tilts the board by 20°, so the camera looks 20° downwards. `camera_link` is the frame of the board and of the simulated camera.
+
 ## Single Board Computer Types
 
-Another xacro argument is the `sbc_type` wher you can select between `jetson` and `rpi`.
+Another xacro argument is `sbc_type`, which selects the single board computer and its deck: `'rpi'` (the default) or `'jetson'`. The value has its own quotes, so put the whole argument in double quotes on the command line. From a sourced workspace, this command expands the model with the Jetson Nano:
+
+```bash
+xacro "$(rospack find remo_description)/urdf/remo.urdf.xacro" "sbc_type:='jetson'" > /tmp/remo.urdf
+```
+
+The Teensy and the BNO055 IMU plug into the breadboard. The breadboard lies 1 cm further to the rear with the Jetson Nano deck, and both boards move with the breadboard. A custom `imu_xyz` is a position on `chassis_link`, the frame at the base plate's center, so a custom position doesn't move with the deck.
 
 | Jetson Nano | Raspberry Pi 4 B |
 |:-----------------------:|:-----:|

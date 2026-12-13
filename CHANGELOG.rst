@@ -2,7 +2,7 @@
 Changelog for package remo_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-2.9.0 (2026-11-10)
+Lidar (unreleased)
 ------------------
 * Lidar: the xacro argument lidar_type chooses the laser scanner and its printed platform:
   'a2' (the default) for the Slamtec RPLIDAR A2 on platfom_rplidar_a2.stl, 'a1' for the
@@ -27,12 +27,13 @@ Changelog for package remo_description
 * The A1 platform's mesh uses mesh_xyz and mesh_rpy: its origin lies 47 mm above its feet, and
   its x axis points to the rear
 
-2.8.0 (2026-11-09)
+2.8.0 (unreleased)
 ------------------
 * Upgrade: this version needs the new dependency robot_component_models, release 1.0.0
   (https://github.com/ros-mobile-robots/robot_component_models), in the same workspace as
-  remo_description. Without it, rosdep install stops, RViz shows the robot without the seven
-  parts below, and Gazebo doesn't load the robot. The xacro file still expands
+  remo_description. Without it, rosdep install stops and Gazebo doesn't load the robot.
+  RViz omits seven parts with the Raspberry Pi camera or six with either OAK camera.
+  The xacro file still expands
 * Upgrade steps, from the workspace's root: clone the release with git clone --branch 1.0.0
   https://github.com/ros-mobile-robots/robot_component_models.git src/robot_component_models. On
   Remo's Raspberry Pi, vcs import with remo_robot.repos clones the same tag. An existing clone in
@@ -40,12 +41,14 @@ Changelog for package remo_description
   origin tag 1.0.0 and git -C src/robot_component_models checkout --detach refs/tags/1.0.0. Then
   run rosdep install --from-paths src --ignore-src -y, build with catkin build and source
   devel/setup.bash again. rospack find robot_component_models then prints the package's folder,
-  and the README's find command in "Purchased parts: robot_component_models" lists the seven mesh
-  files that the model needs
-* The Raspberry Pi 4 B, the Jetson Nano, the breadboard, the Teensy 4.0, the RPLIDAR A2, the
-  Raspberry Pi camera and the drive wheels show the meshes of robot_component_models: COLLADA
-  files in metres with their own colours, for example a yellow rim in a black tyre. These parts
-  show without any other files. No frame, link, joint or xacro argument changes
+  and the README's find command lists 11 COLLADA files in release 1.0.0. Remo uses seven
+  distinct files across all configurations
+* Each configuration uses one computer (Raspberry Pi 4 B or Jetson Nano) and the same file
+  for both drive wheels. With the Raspberry Pi camera, RViz and Gazebo draw seven parts from
+  six COLLADA files. With the OAK-1 or OAK-D, they draw six parts from five files. Both OAK
+  cameras are placeholders in this model. The rear caster's ball remains a separate sphere.
+  The COLLADA files are in metres and have their own colours. No frame, link, joint or
+  xacro argument changes
 * The model uses these meshes of the package: raspberry_pi_4b, jetson_nano_dev_kit_b01,
   breadboard_400_point, teensy_4_0, rplidar_a2, raspberry_pi_camera_v2 and tt_motor_wheel_65mm
 * A mesh in a config file is a file name or a full package:// URI for the parts in
@@ -61,6 +64,26 @@ Changelog for package remo_description
   whose frame differs from its link's. The Raspberry Pi's and the Jetson Nano's meshes use
   mesh_xyz: raised by 0.84 mm and by 0.1 mm, the boards lie on their decks' standoffs. Their
   links, collision boxes and inertias stay where they are
+
+2.7.0 (2026-11-25)
+------------------
+* Camera: the Raspberry Pi Camera Module v2 sits on its printed holder as on Remo. camera_joint
+  puts the board's four mounting holes on the holder's screw bores and its back face on the
+  bosses around them, tilted by 20 degrees like the holder's plate: xyz 0.0065 -0.0004 0.0295,
+  pitch radians(20). camera_link, also the simulated camera's frame, lies 2.2 mm from its
+  position in 2.5.0 and is turned by 0.05 degrees about y (#20)
+
+2.6.0 (2026-11-25)
+------------------
+* Jetson Nano deck: the Teensy and the IMU move with the breadboard, so their header pins sit in
+  the breadboard's holes with either deck. The property breadboard_x gives the breadboard's
+  position on chassis_link for the chosen sbc_type, and breadboard_joint, mcu_joint and the
+  default of imu_xyz follow it. With the Jetson Nano deck, the breadboard, mcu_joint and the
+  default imu_xyz lie at x = -0.05, -0.0514 and -0.0501 on chassis_link. With the Raspberry Pi
+  deck, the model is the same. An imu_xyz passed to xacro still sets the IMU's position on
+  chassis_link and doesn't follow the breadboard (#19)
+* README: the command that selects the Jetson Nano deck. The value has its own quotes, so the
+  argument is in double quotes on the command line: "sbc_type:='jetson'"
 
 2.5.0 (2026-11-06)
 ------------------
