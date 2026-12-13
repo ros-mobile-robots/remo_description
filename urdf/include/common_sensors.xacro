@@ -5,8 +5,8 @@
      passes the values of the type that the xacro argument lidar_type chooses. range is the
      simulated scanner's shortest and longest distance in metres. Without range, the scanner
      measures from 0.10 m to 30 m. scan_rate is the number of scans that the simulated scanner
-     publishes per second. Without scan_rate, the scanner publishes 12. The two fallbacks keep
-     a config without range and scan_rate working, as written for 2.8.0. -->
+     publishes per second. Without scan_rate, the scanner publishes 12. These defaults preserve
+     the A2 settings for older configs that omit range and scan_rate. -->
 <xacro:macro name="laser" params="prefix parent_link sensor_prop enable_gpu:=true">
 
   <xacro:property name="mesh"

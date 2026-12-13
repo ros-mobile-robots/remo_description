@@ -1,6 +1,6 @@
 # remo_description
 
-ROS URDF description package of REMO robot (Research Education Mobile/Modular robot) a highly modifiable and extendable mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). Across all computer and camera options, Remo uses seven mesh files from the public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models). The STL files to 3D print Remo are a separate download. [Mesh Files](#mesh-files) describes both.
+ROS URDF description package of REMO robot (Research Education Mobile/Modular robot) a highly modifiable and extendable mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). Across all computer, camera and scanner options, Remo uses eight distinct mesh files from the public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models). The STL files to 3D print Remo are a separate download. [Mesh Files](#mesh-files) describes both.
 
 ![https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/remo-rviz-spin.gif](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/remo-rviz-spin.gif)
 
@@ -15,7 +15,7 @@ Remo's model takes the meshes of its parts from two places:
 
 ### Purchased parts: robot_component_models
 
-[robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) has display models of off-the-shelf robot components, made from public datasheets, drawings and photos. Remo uses its COLLADA files (`.dae`), which are in metres and have their own colours. Each configuration uses one computer and the same file for both drive wheels.
+[robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) has display models of off-the-shelf robot components, made from public datasheets, drawings and photos. Remo uses its COLLADA files (`.dae`), which are in metres and have their own colours. Each configuration selects one computer and one [laser scanner](#lidar-types). Both drive wheels share one file.
 
 With only the public files, RViz and Gazebo show the following parts on either deck.
 
@@ -52,17 +52,16 @@ rospack find robot_component_models
 find "$(rospack find robot_component_models)/meshes" -name '*.dae' -size +0 | sort
 ```
 
-For release 1.0.0, `find` lists 11 COLLADA files. The seven files below cover all of Remo's configurations.
+For release 1.0.0, `find` lists 11 COLLADA files. The eight files below cover all of Remo's configurations.
 
 - `breadboard_400_point/breadboard_400_point.dae`
 - `jetson_nano_dev_kit_b01/jetson_nano_dev_kit_b01.dae`
 - `raspberry_pi_4b/raspberry_pi_4b.dae`
 - `raspberry_pi_camera_v2/raspberry_pi_camera_v2.dae`
+- `rplidar_a1/rplidar_a1.dae`
 - `rplidar_a2/rplidar_a2.dae`
 - `teensy_4_0/teensy_4_0.dae`
 - `tt_motor_wheel_65mm/tt_motor_wheel_65mm.dae`
-
-With the RPLIDAR A1 ([`lidar_type`](#lidar-types) `'a1'`), the model needs `rplidar_a1/rplidar_a1.dae` instead of `rplidar_a2/rplidar_a2.dae`.
 
 **Troubleshooting:** the xacro file expands with or without the package. A missing package shows up later, with one of these messages:
 
@@ -158,7 +157,17 @@ The model has three xacro arguments for its types:
 | `sbc_type` | `'rpi'`, `'jetson'` | `'rpi'` |
 | `lidar_type` | `'a2'`, `'a1'` | `'a2'` |
 
-Each value has its own quotes, so put each argument in double quotes on the command line. From a sourced workspace, these commands expand the model with the Jetson Nano, the Raspberry Pi camera and the RPLIDAR A1, check the URDF and show it in RViz:
+From a sourced workspace, run [`view_remo.launch`](launch/view_remo.launch) with `lidar_type:=a1` to see the A1 in RViz with the default computer and camera.
+
+```bash
+roslaunch remo_description view_remo.launch lidar_type:=a1
+```
+
+This command sets `robot_description` for the viewer. It leaves `/tmp/remo.urdf` untouched. Close RViz to return to the shell.
+
+The [diffbot launch files](#usage) select Remo with `model:=remo`. They don't pass `lidar_type` to xacro, so they load the A2.
+
+For the joint and [Gazebo scan](#checking-the-simulated-scan) checks, **regenerate `/tmp/remo.urdf` for each scanner**. The commands below save a model with the Jetson Nano, Raspberry Pi camera and A1, check the file and show it in RViz. To check the A2, repeat the commands with `"lidar_type:='a2'"`. Keep the inner quotes around each value when calling xacro directly.
 
 ```bash
 xacro "$(rospack find remo_description)/urdf/remo.urdf.xacro" \
@@ -167,13 +176,7 @@ check_urdf /tmp/remo.urdf
 roslaunch remo_description view_remo.launch urdf_file:="cat /tmp/remo.urdf"
 ```
 
-`check_urdf` comes with Ubuntu's package `liburdfdom-tools`. `view_remo.launch` expands the default model, unless `urdf_file` names another command that prints a URDF, here the saved file. For the lidar type alone, the launch file has an argument of its own, without the inner quotes:
-
-```bash
-roslaunch remo_description view_remo.launch lidar_type:=a1
-```
-
-The scanner's joint in the saved file tells which lidar type the model has. This command prints the joint:
+`check_urdf` comes with Ubuntu's package `liburdfdom-tools`. Here `urdf_file` tells the viewer to read the saved file with `cat`. After closing RViz, check the scanner's joint in that file.
 
 ```bash
 grep -A 3 'joint name="rplidar_laser_joint"' /tmp/remo.urdf
@@ -183,37 +186,41 @@ With `'a1'`, the joint's origin is `xyz="0.0052 0.0006 0.071"` on `lidar_platfor
 
 ### Checking the Simulated Scan
 
-In Gazebo, the model publishes the laser scan on the topic `/diffbot/scan`. The first command starts Gazebo with an empty world. The other two, in a second terminal, load the saved URDF as the parameter `/diffbot/robot_description`, where the model's Gazebo plugin for the wheels' controllers reads it, and put the robot into the world:
+Start Gazebo with an empty world for each scanner. Replacing the [saved URDF](#selecting-the-types-and-checking-the-result) leaves any robot already in Gazebo unchanged.
 
 ```bash
 roslaunch gazebo_ros empty_world.launch
 ```
+
+In a second terminal, load the saved file into `/diffbot/robot_description` and spawn Remo from that parameter. The simulated scanner publishes on `/diffbot/scan`.
 
 ```bash
 rosparam set -t /tmp/remo.urdf /diffbot/robot_description
 rosrun gazebo_ros spawn_model -urdf -param /diffbot/robot_description -model remo
 ```
 
+To check the scan direction, place a box across the robot's path at scan height. Set its **near face** perpendicular to the robot's x axis, 1 m ahead of the drive axle's midpoint (`base_link`). For a box 1 m deep along x, put its centre 1.5 m ahead of the axle.
+
+Both ends of the scan (−180° and +180°) point forward. The scan origin lies 76 mm behind the axle for the A2 and 72.8 mm behind it for the A1. The first and last ranges therefore include that extra distance. Gazebo adds noise, so individual readings vary.
+
 | What to check | Command | `'a2'` | `'a1'` |
 |:--------------|:--------|:-------|:-------|
 | The scan's frame | `rostopic echo -n 1 /diffbot/scan/header/frame_id` | `rplidar_laser_link` | `rplidar_laser_link` |
 | The shortest distance in metres | `rostopic echo -n 1 /diffbot/scan/range_min` | 0.1, printed as `0.10000000149011612` | 0.15, printed as `0.15000000596046448` |
 | The longest distance in metres | `rostopic echo -n 1 /diffbot/scan/range_max` | `30.0` | `12.0` |
-| The scans per second, in simulated time | `rostopic hz /diffbot/scan` | `average rate: 11.905`, one scan every 84 ms | `average rate: 5.495`, one scan every 182 ms |
-| The direction | Put a box 1 m in front of the robot with the box button of Gazebo's toolbar, then `rostopic echo -n 1 /diffbot/scan/ranges` | The list runs from scan angle -180° to +180°. The box's distances, about 1 m, are at the list's start and end | The same |
+| Scan rate in simulated time (observed examples) | `rostopic hz /diffbot/scan` | 11.905 Hz (84 ms between scans) | 5.495 Hz (182 ms between scans) |
+| Distance to the box at both ends of the list | `rostopic echo -n 1 /diffbot/scan/ranges` | About 1.076 m | About 1.073 m |
 
-Gazebo simulates in steps of 1 ms, so the scanner's period is a whole number of milliseconds: 84 ms for 12 scans per second and 182 ms for 5.5. Gazebo's terminal also shows `No p gain specified for pid` for the two wheel joints. The wheels' controller gains come from the diffbot repository's launch files, which this check doesn't use, and the scan doesn't depend on them.
+The [configured rates](#lidar-types) are 12 Hz for the A2 and 5.5 Hz for the A1. In the examples, Gazebo advanced in 1 ms steps. Press Ctrl+C to stop `rostopic hz` before checking the ranges.
 
-The diffbot repository's drive test, `sim_drive_remo.test`, doesn't read the scan. The test passes with any range and scan rate, so these commands are the check of the simulated scanner.
+Gazebo's terminal also shows `No p gain specified for pid` for the two wheel joints. The wheels' controller gains come from the diffbot repository's launch files, which this check doesn't use, and the scan doesn't depend on them.
+
+The diffbot repository's drive test, `sim_drive_remo.test`, makes no assertions about `/diffbot/scan`. Use the checks above to verify the simulated scanner separately.
 
 
 ## Usage
 
-This is a ROS package which should be cloned in a catkin workspace.
-To use `remo_description` inside a Gazebo simulation or on a real 3D printed Remo robot, you can directly make use of the ROS packages in the 
-[ros-mobile-robots/diffbot](https://github.com/ros-mobile-robots/diffbot) repository. 
-Most of the launch files you find in the `diffbot` repository
-accept a `model` argument. Just append `model:=remo` to the end of a `roslaunch` command to make use of this `remo_description` package.
+The [ros-mobile-robots/diffbot](https://github.com/ros-mobile-robots/diffbot) repository provides launch files for Gazebo and the real robot. In a catkin workspace, append `model:=remo` to a `roslaunch` command that accepts `model` to load Remo with the default A2. To view or simulate the A1, follow [Selecting the Types and Checking the Result](#selecting-the-types-and-checking-the-result).
 
 ### Assembly
 
