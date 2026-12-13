@@ -1,6 +1,6 @@
 # remo_description
 
-ROS URDF description package of REMO robot (Research Education Mobile/Modular robot) a highly modifiable and extendable mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). Across all computer and camera options, Remo uses seven mesh files from the public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models). The STL files to 3D print Remo are a separate download. [Mesh Files](#mesh-files) describes both.
+ROS URDF description package of REMO robot (Research Education Mobile/Modular robot) a highly modifiable and extendable mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). Across all computer, camera and scanner options, Remo uses eight distinct mesh files from the public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models). The STL files to 3D print Remo are a separate download. [Mesh Files](#mesh-files) describes both.
 
 ![https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/remo-rviz-spin.gif](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/remo-rviz-spin.gif)
 
@@ -10,12 +10,12 @@ Remo's model takes the meshes of its parts from two places:
 
 | Parts | Where their meshes are | What a workspace needs |
 |:------|:-----------------------|:-----------------------|
-| The Raspberry Pi 4 B or Jetson Nano, the breadboard, the Teensy 4.0, the RPLIDAR A2, both drive wheels and, if selected, the Raspberry Pi camera | The public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) | [The package next to `remo_description`](#purchased-parts-robot_component_models) |
+| The Raspberry Pi 4 B or Jetson Nano, the breadboard, the Teensy 4.0, the RPLIDAR A2 or A1, both drive wheels and, if selected, the Raspberry Pi camera | The public package [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) | [The package next to `remo_description`](#purchased-parts-robot_component_models) |
 | The 3D printed parts, such as the chassis, the decks, the lidar platform and the camera mounts, and the other purchased parts, such as the motors, the battery pack and the OAK cameras | A separate download. [`meshes/`](meshes) has an empty placeholder for each file | [The downloaded files in `meshes/`](#stl-mesh-files) |
 
 ### Purchased parts: robot_component_models
 
-[robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) has display models of off-the-shelf robot components, made from public datasheets, drawings and photos. Remo uses its COLLADA files (`.dae`), which are in metres and have their own colours. Each configuration uses one computer and the same file for both drive wheels.
+[robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) has display models of off-the-shelf robot components, made from public datasheets, drawings and photos. Remo uses its COLLADA files (`.dae`), which are in metres and have their own colours. Each configuration selects one computer and one [laser scanner](#lidar-types). Both drive wheels share one file.
 
 With only the public files, RViz and Gazebo show the following parts on either deck.
 
@@ -52,12 +52,13 @@ rospack find robot_component_models
 find "$(rospack find robot_component_models)/meshes" -name '*.dae' -size +0 | sort
 ```
 
-For release 1.0.0, `find` lists 11 COLLADA files. The seven files below cover all of Remo's configurations.
+For release 1.0.0, `find` lists 11 COLLADA files. The eight files below cover all of Remo's configurations.
 
 - `breadboard_400_point/breadboard_400_point.dae`
 - `jetson_nano_dev_kit_b01/jetson_nano_dev_kit_b01.dae`
 - `raspberry_pi_4b/raspberry_pi_4b.dae`
 - `raspberry_pi_camera_v2/raspberry_pi_camera_v2.dae`
+- `rplidar_a1/rplidar_a1.dae`
 - `rplidar_a2/rplidar_a2.dae`
 - `teensy_4_0/teensy_4_0.dae`
 - `tt_motor_wheel_65mm/tt_motor_wheel_65mm.dae`
@@ -120,14 +121,106 @@ The Teensy and the BNO055 IMU plug into the breadboard. The breadboard lies 1 cm
 |:-----------------------:|:-----:|
 | [<img src="https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/sbc_types/jetson-nano.png" width="700">](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/sbc_types/jetson-nano.png) | [<img src="https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/sbc_types/raspi.png" width="700">](https://raw.githubusercontent.com/ros-mobile-robots/ros-mobile-robots.github.io/main/docs/resources/remo/sbc_types/raspi.png) |
 
+## Lidar Types
+
+The xacro argument `lidar_type` selects the laser scanner and its printed platform: `'a2'` (the default) or `'a1'`.
+
+| `lidar_type` | Laser scanner | Printed platform |
+|:-------------|:--------------|:-----------------|
+| `'a2'` | Slamtec RPLIDAR A2 | `platfom_rplidar_a2.stl` |
+| `'a1'` | Slamtec RPLIDAR A1 | `platform_rplidar_a1.stl` |
+
+The scan's frame is `rplidar_laser_link`. This frame lies on the scanner's rotation axis, in the scan plane. The picture shows the scan's frame and the robot's frame from above:
+
+![Remo from above: the robot's x axis points to the front, the scan's x axis to the rear](docs/images/lidar_frames.png)
+
+The scan's x axis points to the robot's rear with both types, where the A2 has its cable and the A1 its motor. [rplidar_ros](https://github.com/Slamtec/rplidar_ros), the scanners' driver, publishes the scan in such a frame, with the scan angle 0 along the x axis. So a wall in front of the robot appears at a scan angle of ±180°.
+
+The two types differ in these frames and simulation values. All other frames are the same:
+
+| | `'a2'` | `'a1'` |
+|:--|:--|:--|
+| `rplidar_laser_link` on `lidar_platform_link` | `0.002 0.0 0.07` m | `0.0052 0.0006 0.071` m: 3.2 mm further to the front, 0.6 mm further to the left, 1 mm higher |
+| `slamtec_holder_link` and `slamtec_usb_to_serial_link`, the USB adapter and its holder on the platform's left side | | 2 mm higher |
+| Shortest and longest distance of the simulated scanner | 0.1 m and 30 m | 0.15 m and 12 m |
+| Scans per second of the simulated scanner | 12 | 5.5 |
+
+Each type's values are in [`config/remo/sensors.yaml`](config/remo/sensors.yaml) (`laser`) and [`config/remo/base.yaml`](config/remo/base.yaml) (`lidar_platform`), under the key `types`. The comments there say which values come from Slamtec's datasheets and which are simulation settings.
+
+## Selecting the Types and Checking the Result
+
+The model has three xacro arguments for its types:
+
+| xacro argument | Values | Default |
+|:---------------|:-------|:--------|
+| `camera_type` | `'raspi-cam'`, `'oak-1'`, `'oak-d'` | `'raspi-cam'` |
+| `sbc_type` | `'rpi'`, `'jetson'` | `'rpi'` |
+| `lidar_type` | `'a2'`, `'a1'` | `'a2'` |
+
+From a sourced workspace, run [`view_remo.launch`](launch/view_remo.launch) with `lidar_type:=a1` to see the A1 in RViz with the default computer and camera.
+
+```bash
+roslaunch remo_description view_remo.launch lidar_type:=a1
+```
+
+This command sets `robot_description` for the viewer. It leaves `/tmp/remo.urdf` untouched. Close RViz to return to the shell.
+
+The [diffbot launch files](#usage) select Remo with `model:=remo`. They don't pass `lidar_type` to xacro, so they load the A2.
+
+For the joint and [Gazebo scan](#checking-the-simulated-scan) checks, **regenerate `/tmp/remo.urdf` for each scanner**. The commands below save a model with the Jetson Nano, Raspberry Pi camera and A1, check the file and show it in RViz. To check the A2, repeat the commands with `"lidar_type:='a2'"`. Keep the inner quotes around each value when calling xacro directly.
+
+```bash
+xacro "$(rospack find remo_description)/urdf/remo.urdf.xacro" \
+  "sbc_type:='jetson'" "camera_type:='raspi-cam'" "lidar_type:='a1'" > /tmp/remo.urdf
+check_urdf /tmp/remo.urdf
+roslaunch remo_description view_remo.launch urdf_file:="cat /tmp/remo.urdf"
+```
+
+`check_urdf` comes with Ubuntu's package `liburdfdom-tools`. Here `urdf_file` tells the viewer to read the saved file with `cat`. After closing RViz, check the scanner's joint in that file.
+
+```bash
+grep -A 3 'joint name="rplidar_laser_joint"' /tmp/remo.urdf
+```
+
+With `'a1'`, the joint's origin is `xyz="0.0052 0.0006 0.071"` on `lidar_platform_link`, with a yaw of π (`rpy="0 0 3.14159…"`). With `'a2'`, the origin is `xyz="0.002 0.0 0.07"`, with the same yaw. With the public repositories alone, RViz shows the scanner. The printed platform under the scanner needs the [STL mesh files](#stl-mesh-files).
+
+### Checking the Simulated Scan
+
+Start Gazebo with an empty world for each scanner. Replacing the [saved URDF](#selecting-the-types-and-checking-the-result) leaves any robot already in Gazebo unchanged.
+
+```bash
+roslaunch gazebo_ros empty_world.launch
+```
+
+In a second terminal, load the saved file into `/diffbot/robot_description` and spawn Remo from that parameter. The simulated scanner publishes on `/diffbot/scan`.
+
+```bash
+rosparam set -t /tmp/remo.urdf /diffbot/robot_description
+rosrun gazebo_ros spawn_model -urdf -param /diffbot/robot_description -model remo
+```
+
+To check the scan direction, place a box across the robot's path at scan height. Set its **near face** perpendicular to the robot's x axis, 1 m ahead of the drive axle's midpoint (`base_link`). For a box 1 m deep along x, put its centre 1.5 m ahead of the axle.
+
+Both ends of the scan (−180° and +180°) point forward. The scan origin lies 76 mm behind the axle for the A2 and 72.8 mm behind it for the A1. The first and last ranges therefore include that extra distance. Gazebo adds noise, so individual readings vary.
+
+| What to check | Command | `'a2'` | `'a1'` |
+|:--------------|:--------|:-------|:-------|
+| The scan's frame | `rostopic echo -n 1 /diffbot/scan/header/frame_id` | `rplidar_laser_link` | `rplidar_laser_link` |
+| The shortest distance in metres | `rostopic echo -n 1 /diffbot/scan/range_min` | 0.1, printed as `0.10000000149011612` | 0.15, printed as `0.15000000596046448` |
+| The longest distance in metres | `rostopic echo -n 1 /diffbot/scan/range_max` | `30.0` | `12.0` |
+| Scan rate in simulated time (observed examples) | `rostopic hz /diffbot/scan` | 11.905 Hz (84 ms between scans) | 5.495 Hz (182 ms between scans) |
+| Distance to the box at both ends of the list | `rostopic echo -n 1 /diffbot/scan/ranges` | About 1.076 m | About 1.073 m |
+
+The [configured rates](#lidar-types) are 12 Hz for the A2 and 5.5 Hz for the A1. In the examples, Gazebo advanced in 1 ms steps. Press Ctrl+C to stop `rostopic hz` before checking the ranges.
+
+Gazebo's terminal also shows `No p gain specified for pid` for the two wheel joints. The wheels' controller gains come from the diffbot repository's launch files, which this check doesn't use, and the scan doesn't depend on them.
+
+The diffbot repository's drive test, `sim_drive_remo.test`, makes no assertions about `/diffbot/scan`. Use the checks above to verify the simulated scanner separately.
+
 
 ## Usage
 
-This is a ROS package which should be cloned in a catkin workspace.
-To use `remo_description` inside a Gazebo simulation or on a real 3D printed Remo robot, you can directly make use of the ROS packages in the 
-[ros-mobile-robots/diffbot](https://github.com/ros-mobile-robots/diffbot) repository. 
-Most of the launch files you find in the `diffbot` repository
-accept a `model` argument. Just append `model:=remo` to the end of a `roslaunch` command to make use of this `remo_description` package.
+The [ros-mobile-robots/diffbot](https://github.com/ros-mobile-robots/diffbot) repository provides launch files for Gazebo and the real robot. In a catkin workspace, append `model:=remo` to a `roslaunch` command that accepts `model` to load Remo with the default A2. To view or simulate the A1, follow [Selecting the Types and Checking the Result](#selecting-the-types-and-checking-the-result).
 
 ### Assembly
 

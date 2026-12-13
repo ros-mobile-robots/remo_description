@@ -2,6 +2,29 @@
 Changelog for package remo_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Lidar (unreleased)
+------------------
+* Lidar: the xacro argument lidar_type chooses the laser scanner and its printed platform:
+  'a2' (the default) for the Slamtec RPLIDAR A2 on platfom_rplidar_a2.stl, 'a1' for the
+  RPLIDAR A1 on platform_rplidar_a1.stl. Both scanner meshes come from robot_component_models
+  1.0.0. Omitting lidar_type or choosing 'a2' keeps the previous A2 model
+* With 'a1', rplidar_laser_link lies 3.2 mm further to the front, 0.6 mm further to the left
+  and 1 mm higher than with 'a2' (0.0052 0.0006 0.071 on lidar_platform_link), and its x axis
+  points to the robot's rear as with 'a2'. The A1 sits on its platform with its motor towards
+  the rear. The simulated A1 measures from 0.15 m to 12 m, and its mass is 170 g (Slamtec's
+  A1M8 datasheet, rev. 3.0). lidar_platform_link is the same for both types. The USB adapter
+  and its holder (slamtec_holder_link, slamtec_usb_to_serial_link) have the same place on
+  both platforms, 2 mm higher with 'a1', because the A1 platform's slots for the holder lie
+  2 mm higher than the A2 platform's. How the holder's pegs fit the slots isn't checked
+* The simulated A1 publishes 5.5 scans per second, the A1M8 datasheet's typical scan rate. The
+  A2 keeps 12. A lidar type's config gives the rate as scan_rate
+* view_remo.launch has the argument lidar_type (a2 or a1, without quotes, default a2) and
+  passes it to the xacro file
+* A config file gives a part's values per type under the key types (laser in sensors.yaml,
+  lidar_platform in base.yaml). A config without types still supports the A2 only
+* The A1 platform's mesh uses mesh_xyz and mesh_rpy: its origin lies 47 mm above its feet, and
+  its x axis points to the rear
+
 2.8.0 (unreleased)
 ------------------
 * Upgrade: this version needs the new dependency robot_component_models, release 1.0.0
