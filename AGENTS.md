@@ -4,10 +4,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first; this file adds what an agent need
 
 ## Before you push
 
-Find your change in this list. Each line says what to run or check, and links the section with the details.
+Find your change in this list. Each item says what to run or check and links to more detail where needed.
 
 - **A xacro or config file:** the model expands without errors, and Remo's simulation test passes with your commit checked out in the workspace. Report the tested commit and the measured motions from the test's result file, not only pass/fail ([Commands](#commands)). Raise the package version ([Commits and pull requests](#commits-and-pull-requests)).
-- **A new xacro argument, or a new choice of an argument:** expand the model with every choice you added or changed, and find the link, joint or property that the choice has to produce ([A new argument or choice](#a-new-argument-or-choice)).
+- **A new or changed xacro argument or choice:** expand the model for each affected choice and check the result in the URDF, such as a joint's new position ([New or changed xacro arguments and choices](#new-or-changed-xacro-arguments-and-choices)).
 - **A collision, contact or inertia setting:** such a setting can change how Remo turns in Gazebo. Compare the odometry with the true pose in the test's output, before and after ([Things that are easy to get wrong](#things-that-are-easy-to-get-wrong)).
 - **A value that the diffbot repository also has:** the wheel radius, the wheel separation, or a frame that Remo's navigation footprint uses. Open the matching pull request in the diffbot repository and link the two ([Things that are easy to get wrong](#things-that-are-easy-to-get-wrong)).
 - **A new feature of the model, a change that the documentation describes, a CI change or a change to the development setup:** the documentation pull request is planned with the change ([Commits and pull requests](#commits-and-pull-requests)).
@@ -37,19 +37,25 @@ catkin build && source devel/setup.bash                             # Summary: A
 rostest diffbot_gazebo sim_drive_remo.test                          # RESULT: SUCCESS, after about a minute
 ```
 
+- **The measured motions:** after the `rostest` command above, open `~/.ros/test_results/diffbot_gazebo/rosunit-drive_remo.xml`. For the forward drive and the turn, compare `odometry` with Gazebo's `true pose`. [Read the results](https://ros-mobile-robots.com/development/simulation-test/#read-the-results) explains the measurements using DiffBot's result file as an example.
 - **No workflow:** no workflow runs in this repository. The diffbot repository's CI tests the version of this model that `diffbot_dev.repos` pins, not your branch. The results in your pull request are the only test of your commit, so name the commit with them.
-- **The measured motions:** the simulation test loads the model into Gazebo, drives Remo and logs the motion by the odometry and by the true pose. [Read the results](https://ros-mobile-robots.com/development/simulation-test/#read-the-results) on the Simulation Test page says where the result file is.
 
-### A new argument or choice
+### New or changed xacro arguments and choices
 
-The simulation test drives the default model. A new xacro argument, or a new choice of `camera_type` or `sbc_type`, can be broken while the default passes. Expand the model with every choice you added or changed, and find the link, joint or property that the choice has to produce. For example, the choice `jetson` of `sbc_type`:
+The plain `xacro` command above writes the default IMU plugin filename `libgazebo_ros_imu_sensor.so` into the URDF. The simulation test expands the model again with the default deck (`rpi`) and camera (`raspi-cam`). It overrides `imu_plugin` with `libdiffbot_gazebo_ros_imu_sensor.so`, so the test never loads the default plugin.
+
+Expand the model with every choice you add or change. Check the affected link, joint or value in the expanded URDF. A xacro property disappears during expansion, so check the value where the model uses it.
+
+These commands show which links the `jetson` choice of `sbc_type` adds.
 
 ```bash
 xacro src/remo_description/urdf/remo.urdf.xacro sbc_type:="'jetson'" > /tmp/remo_jetson.urdf
 grep -o '<link name="jetson[^"]*"' /tmp/remo_jetson.urdf
 ```
 
-The second command prints `<link name="jetson_deck_link"` and `<link name="jetson_nano_link"`, the two links that take the place of `rpi_deck_link` and `rpi_link`. The inner quotes belong to the value: the model compares the argument with a quoted string. Put the commands and what they printed into the pull request.
+The second command prints `<link name="jetson_deck_link"` and `<link name="jetson_nano_link"`, the two links that take the place of `rpi_deck_link` and `rpi_link`. The inner quotes belong to the value because the model compares the argument with a quoted string.
+
+Those link names stay the same if the IMU moves. To check its position, compare the `origin` of `imu_joint` in `/tmp/remo_jetson.urdf` with the intended position. On the Jetson deck, the coordinates in `chassis_link` are `xyz="-0.0501 0.0234 0.013"` in metres. Include the commands and the relevant output in your pull request.
 
 ## Xacro and config files
 
@@ -101,7 +107,7 @@ With the example inputs `wheel_y` = 0.100 m and a wheel width `wheel_props['leng
 grep -A 4 '<joint name="front_left_wheel_joint" type' /tmp/remo.urdf
 ```
 
-The last line of the output is the origin, `xyz="0.036000000000000004 0.072 -0.0336"`. Its y value of 0.072 m is half of the wheel separation of 0.144 m that `front_wheel.yaml` names. Then run the simulation test and compare the odometry with Gazebo's true pose in the result file ([Read the results](https://ros-mobile-robots.com/development/simulation-test/#read-the-results)).
+The last line of the output is the origin, `xyz="0.036000000000000004 0.072 -0.0336"`. Its y value of 0.072 m is half of the wheel separation of 0.144 m that `front_wheel.yaml` names. Then run the simulation test and compare the odometry with Gazebo's true pose in [Remo's result file](#commands).
 
 ## Things that are easy to get wrong
 
@@ -116,9 +122,9 @@ The last line of the output is the origin, `xyz="0.036000000000000004 0.072 -0.0
 - **One topic:** one change per pull request and per commit.
 - **Branch:** `feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…` or `test/…`, followed by a short topic in kebab-case, such as `fix/wheel-radius`.
 - **Title and description:** squash-merged by a maintainer, who uses the title as the commit subject and the description as its message. Title `Area: what changed`, 65 characters or fewer. The description starts with what and why, then how it was tested. Use the pull request template.
-- **Issues:** end the description with `Closes #N` when the pull request resolves issue N. For an issue that stays open, name the issue without a closing keyword, as in `Part of #N`.
+- **Issues:** end the description with `Closes #N` when the pull request resolves issue N. If the issue stays open, use `Part of #N`. Omit the line if there's no issue.
 - **Signed commits:** sign every commit with GPG, `git commit -S`. `git log --show-signature -1` shows the signature of the last commit. A coding agent that can't sign stops and reports that, and doesn't commit unsigned.
 - **Version:** if you change the model, raise the package version yourself, in `package.xml` and in a new `CHANGELOG.rst` section. CONTRIBUTING.md says which number to raise. Don't create tags: a maintainer tags the merge commit.
 - **Comments:** see [Xacro and config files](#xacro-and-config-files). Measured values say how they were measured.
-- **Documentation:** four kinds of change come with documentation on ros-mobile-robots.com: a new feature of the model, a change to something that the site describes (a new xacro argument or choice, a new part, a moved frame, a changed mass or contact setting), a CI change such as a first workflow, and a change to the development setup, such as the commands above. Open a pull request in [ros-mobile-robots.github.io](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io), planned with the model change, and link the pull request under `## Related`. Its pages follow that repository's [writing rules](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#writing-rules), and a new check gets its [walk through the tests](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#a-features-tests). If you can't open that pull request, say under `## Related` what the pages need. A maintainer then takes the page over before the model change is merged: with a documentation pull request, or with an issue in that repository that names the page and has an assignee.
+- **Documentation:** plan the update to ros-mobile-robots.com with this pull request if you add a model feature, change something the site describes (such as a xacro argument or choice, a frame, a mass or a contact setting), change CI or change the development setup. Open the documentation pull request in [ros-mobile-robots.github.io](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io) and link it under `## Related`. Its pages follow that repository's [writing rules](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#writing-rules), and a new check gets its [walk through the tests](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#a-features-tests). If you can't open the documentation pull request, say under `## Related` what the pages need. Before this pull request is merged, a maintainer opens the documentation pull request or assigns an issue in that repository that names the page.
 - **AI tools:** no attribution lines for AI tools in commits or pull requests (`Co-Authored-By:` for a tool, "Generated with …"). No disclosure of AI use is needed.
